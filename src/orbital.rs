@@ -16,6 +16,10 @@ use slint::{LogicalPosition, PhysicalSize};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+/// The E-OS Slint [`Platform`] implementation: it renders Slint's software
+/// renderer into an orbital window and pumps orbital input back into Slint. Most
+/// apps never touch this directly — [`crate::init`] constructs and installs it —
+/// but it is public for advanced hosts that manage the Slint platform themselves.
 pub struct OrbitalPlatform {
     window: Rc<MinimalSoftwareWindow>,
     title: String,
@@ -23,6 +27,9 @@ pub struct OrbitalPlatform {
 }
 
 impl OrbitalPlatform {
+    /// Create the platform for a window titled `title`. Install it once with
+    /// [`slint::platform::set_platform`] before creating any window (this is what
+    /// [`crate::init`] does).
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             window: MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer),

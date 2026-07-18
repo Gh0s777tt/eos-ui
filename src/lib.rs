@@ -1,5 +1,8 @@
 //! eos-ui — the shared Slint-on-Orbital backend for E-OS GUI applications.
 //!
+//! Public items must be documented (`missing_docs` warns otherwise) — this crate
+//! is the reference every E-OS app depends on.
+//!
 //! Modern Slint has no working Redox backend (its winit backend does not compile
 //! for Redox; the old slint 1.1 + winit 0.28 pair aborts on the removed legacy
 //! `event:` kernel scheme). E-OS apps therefore drive Slint's software renderer
@@ -13,6 +16,7 @@
 //!     win.run().unwrap();
 //! }
 //! ```
+#![warn(missing_docs)]
 
 #[cfg(target_os = "redox")]
 mod orbital;
