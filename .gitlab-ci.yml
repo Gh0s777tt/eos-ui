@@ -18,4 +18,5 @@ build-host:
   image: "rust:latest"
   stage: build
   script:
-    - cargo build --locked
+    # A library — no committed Cargo.lock, so no --locked here.
+    - cargo build
