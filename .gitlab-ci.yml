@@ -1,0 +1,21 @@
+# eos-ui CI — light tier on gitlab.com shared runners.
+# The Redox backend is cfg(target_os = "redox"); on the host we build the crate
+# (fontique half compiles anywhere) and check formatting. The full Redox
+# cross-build is exercised by consumers' recipes in the meta-repo image build.
+
+stages:
+  - lint
+  - build
+
+fmt:
+  image: "rust:slim"
+  stage: lint
+  script:
+    - rustup component add rustfmt
+    - cargo fmt -- --check
+
+build-host:
+  image: "rust:latest"
+  stage: build
+  script:
+    - cargo build --locked
