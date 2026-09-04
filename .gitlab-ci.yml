@@ -20,3 +20,62 @@ build-host:
   script:
     # A library — no committed Cargo.lock, so no --locked here.
     - cargo build
+
+# ───────────────────────  THE GATE THAT HAD NEVER RUN (meta-repo RH-018)  ────────────────────
+# Measured 2026-09-04 on the last `main` pipeline of this repository: both jobs above died in ~0 s
+# with `ci_quota_exceeded`. So `cargo fmt --check` and `cargo build` have NEVER executed here on a
+# merge request — while seven products (eos-guard, eos-control, eos-notes, eos-sheets, eos-slides,
+# eos-drive, eos-store) pin this crate by revision and build on it. A red pipeline that is red for a
+# boring reason hides a job that would be red for a real one; a pipeline that never starts hides
+# everything.
+#
+# `.host-toolchain` is the ONE place that knows two facts about the self-hosted runner, both learned
+# the expensive way in the product repositories (their `host-gui` failed with `cargo: command not
+# found` on every pipeline it was ever part of): rustup there is Homebrew's, so cargo is NOT in
+# ~/.cargo/bin and the shell executor reads no login profile; and the internal disk was measured at
+# 96-99 % full, so `target` must live on /Volumes/EOS-Podman via a symlink. Copied rules drift and
+# the copy that is missing is the one that breaks, so every eos-heavy job reaches these through
+# `!reference`.
+.host-toolchain:
+  before_script:
+    - export PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
+    - command -v cargo
+    - |
+      if [ -n "${EOS_XBUILD:-}" ]; then
+        mkdir -p "$EOS_XBUILD" "${TMPDIR:-/tmp}"
+        rm -rf target && ln -s "$EOS_XBUILD" target
+      fi
+
+checks-heavy:
+  stage: build
+  tags: [eos-heavy]
+  # Without this the job is SKIPPED whenever the shared-runner jobs above die — which is every
+  # pipeline — and a skipped job reads exactly like a job that had nothing to complain about.
+  needs: []
+  timeout: 30m
+  variables:
+    TMPDIR: "/Volumes/EOS-Podman/tmp"
+    EOS_XBUILD: "/Volumes/EOS-Podman/xbuild/eos-ui-ci-checks"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  before_script:
+    - !reference [.host-toolchain, before_script]
+  script:
+    - cargo fmt -- --check
+    - cargo clippy --all-targets -- -D warnings
+    - cargo build
+    # WHAT THIS DOES NOT PRETEND. This crate has no unit tests: measured 2026-09-04, `#[test]` count 0
+    # across src/, no tests/ directory, one doctest in src/lib.rs -- in the crate seven products build on. A coverage floor
+    # here would be theatre and `cargo test` alone prints a green "0 passed" that reads like a pass.
+    # So the count is measured and printed as its own line, and the day a test exists this line
+    # starts saying so. The gap itself is a roadmap row in the meta-repository, not a comment.
+    - |
+      n=$(cargo test -- --list 2>/dev/null | grep -c ': test$' || true)
+      cargo test
+      echo "EOS-UI-TESTS: $n"
+      if [ "$n" -eq 0 ]; then
+        echo "WARNING: eos-ui has ZERO tests (seven products depend on this crate). Green above means 'compiles and lints', nothing more."
+      elif [ "$n" -le 1 ]; then
+        echo "WARNING: eos-ui has $n test (a doctest; no unit test). Green above means 'compiles, lints, doc example builds', little more."
+      fi

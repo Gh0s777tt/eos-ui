@@ -10,11 +10,10 @@
 //! bootstrap so each app is one `eos_ui::init("Title")` call away from a window.
 //!
 //! ```no_run
-//! fn main() {
-//!     eos_ui::init("My App");
-//!     let win = MyWindow::new().unwrap();
-//!     win.run().unwrap();
-//! }
+//! # slint::slint! { export component MyWindow inherits Window { } }
+//! eos_ui::init("My App");
+//! let win = MyWindow::new().unwrap();
+//! win.run().unwrap();
 //! ```
 #![warn(missing_docs)]
 
