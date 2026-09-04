@@ -65,8 +65,8 @@ checks-heavy:
     - cargo fmt -- --check
     - cargo clippy --all-targets -- -D warnings
     - cargo build
-    # WHAT THIS DOES NOT PRETEND. This crate has no tests: measured 2026-09-04, `#[test]` count 0
-    # across src/ and no tests/ directory, in the crate seven products build on. A coverage floor
+    # WHAT THIS DOES NOT PRETEND. This crate has no unit tests: measured 2026-09-04, `#[test]` count 0
+    # across src/, no tests/ directory, one doctest in src/lib.rs -- in the crate seven products build on. A coverage floor
     # here would be theatre and `cargo test` alone prints a green "0 passed" that reads like a pass.
     # So the count is measured and printed as its own line, and the day a test exists this line
     # starts saying so. The gap itself is a roadmap row in the meta-repository, not a comment.
@@ -76,4 +76,6 @@ checks-heavy:
       echo "EOS-UI-TESTS: $n"
       if [ "$n" -eq 0 ]; then
         echo "WARNING: eos-ui has ZERO tests (seven products depend on this crate). Green above means 'compiles and lints', nothing more."
+      elif [ "$n" -le 1 ]; then
+        echo "WARNING: eos-ui has $n test (a doctest; no unit test). Green above means 'compiles, lints, doc example builds', little more."
       fi
